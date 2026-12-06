@@ -10,7 +10,7 @@ export const SITE = {
   url: 'https://blog.iammartins.com',
   portfolio: 'https://iammartins.com',
   author: 'Martins Ngene',
-  email: 'martinsngene.dev@gmail.com',
+  email: 'contact@iammartins.com',
   twitter: '@martins_ngene',
   locale: 'en',
 } as const;
