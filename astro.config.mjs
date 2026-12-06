@@ -34,9 +34,10 @@ export default defineConfig({
   markdown: {
     shikiConfig: {
       // Shiki ships with Astro — no extra dependency needed for code highlighting.
+      // Dual theme; global.css switches to the dark palette on [data-theme='dark'].
       themes: {
         light: 'github-light',
-        dark: 'github-dark',
+        dark: 'github-dark-default',
       },
       wrap: false,
     },

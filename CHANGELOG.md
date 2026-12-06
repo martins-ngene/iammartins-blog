@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0] - 2026-12-06
+
+### Changed
+- **Redesign to match the portfolio (iammartins.com)**: the blog now shares the portfolio's visual system.
+  - White (light) and black (dark) themes with the Blaze orange accent (`#FF5F1F`), switched with a circular View Transitions reveal; the choice is remembered and follows the system setting until changed.
+  - Self-hosted JetBrains Mono (display, labels) and Archivo (body) replace Fraunces and Inter.
+  - Portfolio `M_` mark used for the favicon, header brand, apple-touch icon and default social image.
+  - Header with scroll hide/show, curtain mobile menu, RSS and theme buttons; black footer with socials and RSS call to action.
+- **Home**: featured latest post, recent posts as a git-log list, topics.
+- **Writing and Topics pages**: posts grouped by year; topic index with post counts.
+- **Post layout**: reading progress bar, sticky table of contents with active section (collapsible on mobile), code blocks with language label and copy button, share links, author card, newer/older navigation and related posts by tag.
+- **SEO**: BlogPosting, BreadcrumbList, Blog, CollectionPage and ProfilePage JSON-LD; article tags and modified time in Open Graph; default 1200x630 social image.
+
+### Added
+- `About` page rewrite and a terminal-style `404` page.
+- `public/og-default.png`, `public/apple-touch-icon.png`, `public/site.webmanifest`.
+
+---
+
 ## [1.1.0] - 2026-09-08
 
 ### Added

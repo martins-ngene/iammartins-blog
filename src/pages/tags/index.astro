@@ -1,94 +1,79 @@
 ---
-import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { getPosts, tagCounts } from '../../lib/posts';
 
-const posts = await getCollection('blog', ({ data }) => !data.draft);
-
-const counts = new Map<string, number>();
-for (const post of posts) {
-  for (const tag of post.data.tags) {
-    counts.set(tag, (counts.get(tag) ?? 0) + 1);
-  }
-}
-const tags = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+const posts = await getPosts();
+const tags = tagCounts(posts);
+const max = Math.max(1, ...tags.map(([, n]) => n));
 ---
 
-<Base title="Topics" description="Browse writing by topic.">
-  <section class="shell fade-up">
-    <header class="head">
-      <p class="rail rail--accent">// {tags.length} topics</p>
-      <h1>Topics</h1>
-      <p class="sub">Everything I write, sorted by subject.</p>
-    </header>
-
-    {tags.length === 0 ? (
-      <p class="empty">No tags yet — add a <code>tags</code> array to a post's frontmatter.</p>
-    ) : (
-      <ul class="cloud">
-        {tags.map(([tag, count]) => (
-          <li>
-            <a href={`/tags/${tag}`} class="tag-item">
-              <span class="label">{tag}</span>
-              <span class="rail count">{count}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    )}
-  </section>
+<Base title="Topics" description="Browse the writing by topic.">
+  <PageHead command="ls ~/blog/topics" title="Topics" meta={`${tags.length} topics`} lede="Everything I write, grouped by subject." />
+  <div class="wrap">
+    <ul class="list">
+      {tags.map(([t, n]) => (
+        <li data-reveal>
+          <a href={`/tags/${t}/`} class="row">
+            <span class="name title">#{t}</span>
+            <span class="meter" aria-hidden="true"><span style={`--w:${(n / max) * 100}%`}></span></span>
+            <span class="label n">{n} {n === 1 ? 'post' : 'posts'}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
 </Base>
 
 <style>
-  section {
-    padding-block: 3.5rem 2rem;
-    max-width: 52rem;
-  }
-  .head h1 {
-    font-size: clamp(2.2rem, 5vw, 3rem);
-    margin: 0.6rem 0 0.5rem;
-  }
-  .sub {
-    color: var(--ink-soft);
-    margin: 0 0 2rem;
-  }
-  .cloud {
+  .list {
     list-style: none;
-    padding: 0;
     margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
+    padding: 0;
   }
-  .tag-item {
-    display: inline-flex;
+  .row {
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: center;
-    gap: 0.6rem;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 0.55rem 0.9rem;
-    color: var(--ink);
-    transition: border-color 0.15s ease, transform 0.15s ease;
+    gap: 1rem;
+    min-height: 72px;
+    border-bottom: 1px solid var(--line);
+    transition: padding 400ms var(--ease-primary);
   }
-  .tag-item:hover {
-    text-decoration: none;
-    border-color: var(--accent);
-    transform: translateY(-1px);
+  @media (min-width: 700px) {
+    .row {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 6rem;
+    }
   }
-  .label {
-    font-family: var(--font-mono);
-    font-size: 0.9rem;
+  .row:hover {
+    padding-left: 0.75rem;
   }
-  .count {
-    color: var(--accent);
+  .name {
+    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    transition: color 200ms;
   }
-  .empty {
-    color: var(--muted);
+  .row:hover .name {
+    color: var(--accent-ink);
   }
-  .empty code {
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-    background: var(--code-bg);
-    padding: 0.1em 0.4em;
+  .meter {
+    display: none;
+    height: 8px;
     border-radius: 4px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  @media (min-width: 700px) {
+    .meter {
+      display: block;
+    }
+  }
+  .meter span {
+    display: block;
+    height: 100%;
+    width: var(--w);
+    background: var(--accent);
+  }
+  .n {
+    text-align: right;
   }
 </style>

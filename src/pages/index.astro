@@ -1,139 +1,341 @@
 ---
-import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import PostCard from '../components/PostCard.astro';
-import { SITE, SOCIALS } from '../consts';
+import FormattedDate from '../components/FormattedDate.astro';
+import { SITE, shortHash } from '../consts';
+import { getPosts, tagCounts, postUrl } from '../lib/posts';
+import { render } from 'astro:content';
 
-const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-);
-const latest = posts.slice(0, 5);
+const posts = await getPosts();
+const [featured, ...rest] = posts;
+const latest = rest.slice(0, 6);
+const topics = tagCounts(posts);
+const featuredHeadings = featured ? (await render(featured)).headings.filter((h) => h.depth === 2).slice(0, 5) : [];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  '@id': `${SITE.url}/#blog`,
+  url: SITE.url,
+  name: `${SITE.title}: engineering notes`,
+  description: SITE.description,
+  inLanguage: 'en',
+  author: { '@type': 'Person', name: SITE.author, url: SITE.portfolio, jobTitle: SITE.role },
+  blogPost: posts.slice(0, 10).map((p) => ({
+    '@type': 'BlogPosting',
+    headline: p.data.title,
+    url: new URL(postUrl(p), SITE.url).href,
+    datePublished: p.data.pubDate.toISOString(),
+  })),
+};
 ---
 
-<Base>
-  <section class="hero shell fade-up">
-    <p class="rail rail--accent">// Full-stack engineer · Nigeria</p>
-    <h1>
-      I build API platforms, automation pipelines, and AI systems —
-      and I write about how they actually get made.
+<Base jsonLd={jsonLd}>
+  <section class="masthead wrap">
+    <div class="rail label">
+      <span class="avail"><span class="dot" aria-hidden="true"></span>Notes from {SITE.author}</span>
+      <span class="hide-sm">{posts.length} posts, {topics.length} topics</span>
+      <a href="/rss.xml" class="link-u">RSS</a>
+    </div>
+
+    <h1 class="display head">
+      <span class="sr-only">{SITE.title}: </span>
+      <span class="rise"><span style="--i:0">Engineering<span class="cursor" aria-hidden="true"></span></span></span>
+      <span class="rise"><span style="--i:1">notes.</span></span>
     </h1>
-    <p class="intro">
-      I'm {SITE.author}. This is where I think out loud about the engineering
-      behind real production systems, plus the occasional detour into language
-      and faith. No polish for its own sake — just the work, documented.
-    </p>
-    <div class="cta">
-      <a href="/blog" class="btn">Read the writing</a>
-      <div class="socials">
-        {SOCIALS.map((s) => (
-          <a href={s.href} target="_blank" rel="me noopener">{s.label}</a>
-        ))}
+
+    <div class="intro fade">
+      <p class="lede">
+        How production systems actually get built: distributed backends, automation pipelines and applied AI. What I
+        shipped, what broke, and what I&rsquo;d do differently.
+      </p>
+      <div class="buttons">
+        <a href="/blog" class="btn btn-ink"><span class="btn-roll"><span>Read the writing</span></span></a>
+        <a href="/about" class="btn btn-line"><span class="btn-roll"><span>About me</span></span></a>
       </div>
     </div>
   </section>
 
-  <section class="latest shell">
-    <div class="section-head">
-      <h2>Latest</h2>
-      <a href="/blog" class="rail">// full index →</a>
-    </div>
-    {latest.length === 0 ? (
-      <p class="empty">No posts yet. Drop a Markdown file in
-        <code>src/content/blog</code> to publish your first one.</p>
-    ) : (
+  {featured && (
+    <section class="wrap featured-wrap" aria-labelledby="featured-title">
+      <p class="label prompt section-label">git show HEAD</p>
+      <article class="featured" data-reveal>
+        <div class="f-body">
+          <div class="label f-meta">
+            <span class="accent">{shortHash(featured.id)}</span>
+            <span>Latest</span>
+            <FormattedDate date={featured.data.pubDate} format="long" />
+            <span>{featured.readingTime}</span>
+          </div>
+          <h2 id="featured-title" class="title f-title"><a href={postUrl(featured)} class="stretch">{featured.data.title}</a></h2>
+          <p class="f-desc">{featured.data.description}</p>
+          <div class="f-foot">
+            <ul class="tags">
+              {featured.data.tags.map((t) => <li><a class="chip" href={`/tags/${t}/`}>#{t}</a></li>)}
+            </ul>
+            <span class="btn btn-accent read" aria-hidden="true">
+              <span class="btn-roll"><span>Read post</span></span>
+            </span>
+          </div>
+        </div>
+        <div class="f-term" aria-hidden="true">
+          <div class="t-bar"><i></i><i></i><i></i><span>~/blog</span></div>
+          <div class="t-body">
+            <p><span class="p">$</span> cat {featured.id}.mdx | grep '^##'</p>
+            {featuredHeadings.map((h) => <p class="t-line"><span class="h">##</span> {h.text}</p>)}
+            <p><span class="p">$</span> <span class="caret"></span></p>
+          </div>
+        </div>
+      </article>
+    </section>
+  )}
+
+  {latest.length > 0 && (
+    <section class="wrap" aria-labelledby="latest-title">
+      <div class="section-head">
+        <div>
+          <p class="label prompt">git log --oneline</p>
+          <h2 id="latest-title" class="display s-title">Recent</h2>
+        </div>
+        <a href="/blog" class="btn btn-line"><span class="btn-roll"><span>All writing</span></span></a>
+      </div>
       <div class="list">
-        {latest.map((post, i) => (
+        {latest.map((p) => (
           <PostCard
-            href={`/blog/${post.id}/`}
-            title={post.data.title}
-            description={post.data.description}
-            pubDate={post.data.pubDate}
-            tags={post.data.tags}
-            index={i}
+            id={p.id}
+            href={postUrl(p)}
+            title={p.data.title}
+            description={p.data.description}
+            pubDate={p.data.pubDate}
+            tags={p.data.tags}
+            readingTime={p.readingTime}
           />
         ))}
       </div>
-    )}
-  </section>
+    </section>
+  )}
+
+  {topics.length > 0 && (
+    <section class="wrap topics" aria-labelledby="topics-title">
+      <p class="label prompt">ls ~/blog/topics</p>
+      <h2 id="topics-title" class="display s-title">Topics</h2>
+      <ul class="chips">
+        {topics.map(([t, n]) => (
+          <li data-reveal><a class="chip big" href={`/tags/${t}/`}>#{t} <span class="count">{n}</span></a></li>
+        ))}
+      </ul>
+    </section>
+  )}
 </Base>
 
 <style>
-  .hero {
-    padding-block: 4.5rem 3rem;
-    max-width: 52rem;
+  .masthead {
+    padding-top: 0.25rem;
   }
-  .hero h1 {
-    font-size: clamp(2.1rem, 5.5vw, 3.35rem);
-    margin: 1rem 0 1.5rem;
-    max-width: 20ch;
-  }
-  .intro {
-    font-size: 1.15rem;
-    color: var(--ink-soft);
-    max-width: 56ch;
-    margin: 0 0 2rem;
-  }
-  .cta {
+  .rail {
     display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-  }
-  .btn {
-    display: inline-block;
-    background: var(--ink);
-    color: var(--paper);
-    font-weight: 500;
-    padding: 0.7rem 1.4rem;
-    border-radius: 6px;
-    transition: transform 0.15s ease, background 0.15s ease;
-  }
-  .btn:hover {
-    text-decoration: none;
-    transform: translateY(-1px);
-    background: var(--accent);
-  }
-  .socials {
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-    font-size: 0.92rem;
-  }
-  .socials a {
-    color: var(--muted);
-  }
-  .socials a:hover {
-    color: var(--accent);
-  }
-  .latest {
-    padding-block: 1rem 2rem;
-  }
-  .section-head {
-    display: flex;
-    align-items: baseline;
     justify-content: space-between;
+    align-items: center;
     gap: 1rem;
-    margin-bottom: 0.5rem;
-  }
-  .section-head h2 {
-    font-size: 1.5rem;
-  }
-  .section-head a {
-    color: var(--muted);
-  }
-  .list {
+    padding-block: 0.75rem;
     border-bottom: 1px solid var(--line);
   }
-  .empty {
-    color: var(--muted);
-    padding: 2rem 0;
-    border-top: 1px solid var(--line);
+  .avail {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
   }
-  .empty code {
+  .head {
+    margin-top: clamp(2.5rem, 7vw, 5rem);
+    font-size: clamp(2.3rem, 10vw, 10rem);
+  }
+  .head .rise {
+    white-space: nowrap;
+  }
+  .intro {
+    display: grid;
+    gap: 1.75rem;
+    margin-top: clamp(1.75rem, 4vw, 3rem);
+    padding-bottom: clamp(3rem, 7vw, 5rem);
+    border-bottom: 1px solid var(--line);
+  }
+  @media (min-width: 900px) {
+    .intro {
+      grid-template-columns: minmax(0, 40rem) auto;
+      justify-content: space-between;
+      align-items: end;
+    }
+  }
+  .lede {
+    font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+    line-height: 1.55;
+    color: var(--muted);
+    max-width: 46ch;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .featured-wrap {
+    margin-top: clamp(3rem, 7vw, 5rem);
+  }
+  .section-label {
+    margin-bottom: 1rem;
+  }
+  .featured {
+    position: relative;
+    display: grid;
+    border: 1px solid var(--line);
+    border-radius: var(--shape-xl);
+    overflow: hidden;
+    background: var(--surface);
+    transition: border-color 300ms;
+  }
+  .featured:hover {
+    border-color: var(--line-strong);
+  }
+  @media (min-width: 960px) {
+    .featured {
+      grid-template-columns: 1.15fr 1fr;
+    }
+  }
+  .f-body {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1.5rem, 4vw, 3rem);
+  }
+  .f-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+  }
+  .f-title {
+    margin-top: 1.25rem;
+    font-size: clamp(1.75rem, 3.6vw, 3rem);
+  }
+  .stretch::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .featured:hover .f-title a {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.15em;
+  }
+  .f-desc {
+    margin-top: 1rem;
+    font-size: 1.1rem;
+    color: var(--muted);
+    max-width: 52ch;
+  }
+  .f-foot {
+    margin-top: auto;
+    padding-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .tags,
+  .chips {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .f-term {
+    background: var(--accent);
+    color: #000;
     font-family: var(--font-mono);
-    font-size: 0.85em;
-    background: var(--code-bg);
-    padding: 0.1em 0.4em;
-    border-radius: 4px;
+    font-size: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    min-height: 16rem;
+    background-image: radial-gradient(rgb(0 0 0 / 0.16) 1px, transparent 1.2px);
+    background-size: 22px 22px;
+  }
+  .t-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid rgb(0 0 0 / 0.2);
+  }
+  .t-bar i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid #000;
+  }
+  .t-bar i:last-child {
+    background: #000;
+  }
+  .t-bar span {
+    margin-left: 0.75rem;
+  }
+  .t-body {
+    margin: 0;
+    padding: 1.25rem;
+    line-height: 1.9;
+    font: inherit;
+  }
+  .t-body p {
+    margin: 0;
+  }
+  .t-line {
+    font-weight: 700;
+  }
+  .h {
+    opacity: 0.55;
+  }
+  .p {
+    opacity: 0.6;
+  }
+  .caret {
+    display: inline-block;
+    width: 0.6em;
+    height: 1.1em;
+    vertical-align: -0.2em;
+    background: #000;
+    animation: blink 1s steps(1) infinite;
+  }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-top: clamp(4rem, 9vw, 7rem);
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .s-title {
+    margin-top: 0.75rem;
+    font-size: clamp(2.4rem, 6vw, 5rem);
+  }
+  .topics {
+    margin-top: clamp(4rem, 9vw, 7rem);
+  }
+  .chips {
+    margin-top: 1.75rem;
+  }
+  .big {
+    min-height: 40px;
+    padding: 0 1rem;
+    font-size: 0.85rem;
+  }
+  @media (max-width: 640px) {
+    .hide-sm {
+      display: none;
+    }
   }
 </style>
