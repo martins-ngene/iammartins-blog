@@ -22,7 +22,7 @@ const props = Astro.props;
   <head>
     <BaseHead title={props.title ?? SITE.title} {...props} />
   </head>
-  <body>
+  <body id="top" tabindex="-1">
     <a href="#main" class="skip-link">Skip to content</a>
     <Header />
     <main id="main">

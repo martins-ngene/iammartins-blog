@@ -223,3 +223,49 @@ document.querySelectorAll<HTMLButtonElement>('[data-copy-link]').forEach((b) => 
 if (window.matchMedia('(max-width: 1099px)').matches) {
   document.querySelectorAll<HTMLDetailsElement>('.toc-box').forEach((d) => (d.open = false));
 }
+
+/* ---------- back to top: same speed on any page length, any browser ---------- */
+let toTopRaf = 0
+const cancelToTop = () => cancelAnimationFrame(toTopRaf)
+document.addEventListener('click', (e) => {
+  const link = (e.target as Element | null)?.closest<HTMLAnchorElement>('[data-to-top]')
+  if (!link) return
+  e.preventDefault()
+  cancelToTop()
+  const start = scrollY
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const done = () => {
+    // Return keyboard and screen-reader focus to the start of the page.
+    const target = document.getElementById('top')
+    target?.focus({ preventScroll: true })
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search)
+  }
+  if (reduce || start < 2) {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+    return done()
+  }
+  // 450 to 900ms depending on distance, ease-in-out cubic.
+  const duration = Math.min(900, 450 + start / 12)
+  const t0 = performance.now()
+  const html = document.documentElement
+  const prev = html.style.scrollBehavior
+  html.style.scrollBehavior = 'auto' // don't let CSS smooth-scroll fight each frame
+  const step = (now: number) => {
+    const t = Math.min(1, (now - t0) / duration)
+    const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+    window.scrollTo(0, Math.round(start * (1 - k)))
+    if (t < 1) toTopRaf = requestAnimationFrame(step)
+    else {
+      html.style.scrollBehavior = prev
+      done()
+    }
+  }
+  toTopRaf = requestAnimationFrame(step)
+  // The reader takes over if they scroll or touch mid-animation.
+  const stop = () => {
+    cancelToTop()
+    html.style.scrollBehavior = prev
+  }
+  addEventListener('wheel', stop, { once: true, passive: true })
+  addEventListener('touchstart', stop, { once: true, passive: true })
+})
