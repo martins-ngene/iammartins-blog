@@ -1,0 +1,45 @@
+---
+// Shared page masthead: shell prompt, display title, optional lede.
+interface Props {
+  command: string;
+  title: string;
+  lede?: string;
+  meta?: string;
+}
+const { command, title, lede, meta } = Astro.props;
+---
+
+<header class="wrap page-head">
+  <div class="rail label">
+    <span class="prompt">{command}</span>
+    {meta && <span>{meta}</span>}
+  </div>
+  <h1 class="display title"><span class="rise"><span>{title}</span></span></h1>
+  {lede && <p class="lede fade">{lede}</p>}
+  <slot />
+</header>
+
+<style>
+  .page-head {
+    padding-bottom: clamp(2rem, 5vw, 3.5rem);
+    border-bottom: 1px solid var(--line);
+  }
+  .rail {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .title {
+    margin-top: clamp(2rem, 6vw, 4rem);
+    font-size: clamp(2.8rem, 9vw, 8rem);
+    overflow-wrap: anywhere;
+  }
+  .lede {
+    margin-top: 1.5rem;
+    max-width: 52ch;
+    font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+    color: var(--muted);
+  }
+</style>

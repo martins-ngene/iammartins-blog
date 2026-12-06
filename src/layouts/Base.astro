@@ -10,26 +10,17 @@ interface Props {
   image?: string;
   type?: 'website' | 'article';
   publishedTime?: Date;
+  modifiedTime?: Date;
+  tags?: string[];
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
-const {
-  title = SITE.title,
-  description,
-  image,
-  type,
-  publishedTime,
-} = Astro.props;
+const props = Astro.props;
 ---
 
 <!doctype html>
-<html lang={SITE.locale}>
+<html lang={SITE.locale} data-theme="light">
   <head>
-    <BaseHead
-      title={title}
-      description={description}
-      image={image}
-      type={type}
-      publishedTime={publishedTime}
-    />
+    <BaseHead title={props.title ?? SITE.title} {...props} />
   </head>
   <body>
     <a href="#main" class="skip-link">Skip to content</a>
@@ -38,5 +29,8 @@ const {
       <slot />
     </main>
     <Footer />
+    <script>
+      import '../scripts/site.ts';
+    </script>
   </body>
 </html>

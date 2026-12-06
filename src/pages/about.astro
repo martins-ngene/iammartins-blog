@@ -1,52 +1,108 @@
 ---
 import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 import { SITE, SOCIALS } from '../consts';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url: `${SITE.url}/about/`,
+  mainEntity: {
+    '@type': 'Person',
+    name: SITE.author,
+    jobTitle: SITE.role,
+    url: SITE.portfolio,
+    sameAs: SOCIALS.map((s) => s.href),
+  },
+};
 ---
 
-<Base title="About" description={`About ${SITE.author}.`}>
-  <section class="shell fade-up">
-    <p class="rail rail--accent">// About</p>
-    <h1>{SITE.author}</h1>
+<Base title="About" description={`About ${SITE.author}, ${SITE.role.toLowerCase()}, and this blog.`} jsonLd={jsonLd}>
+  <PageHead command="whoami" title="About" />
 
-    <div class="prose bio">
+  <div class="wrap grid">
+    <div class="prose">
       <p>
-        I'm a full-stack software engineer based in Nigeria with a bias toward
-        systems that run themselves. Day to day I build API platforms,
-        automation pipelines, AI integrations, and the DevOps that holds them
-        together.
+        I&rsquo;m Martins Ngene, a senior full stack engineer based in Nigeria. I build distributed backends,
+        event-driven pipelines and AI automation in TypeScript, Go and Python, with a bias toward systems that run
+        themselves.
       </p>
       <p>
-        This blog is my working notebook — write-ups of the systems I ship, the
-        trade-offs behind them, and what I'd do differently next time. Expect
-        engineering to dominate, with detours into biblical language study and
-        whatever else I'm learning.
+        This blog is my working notebook: write-ups of the systems I ship, the trade-offs behind them, and what I&rsquo;d
+        do differently next time. Engineering dominates, with the occasional detour into language and faith.
       </p>
-      <p>
-        If something here is useful, wrong, or worth arguing about, I'd like to
-        hear it.
-      </p>
-      <h2>Elsewhere</h2>
-      <ul>
-        {SOCIALS.map((s) => (
-          <li><a href={s.href} target="_blank" rel="me noopener">{s.label}</a></li>
-        ))}
-        <li><a href={`mailto:${SITE.email}`}>Email</a></li>
-      </ul>
+      <p>If something here is useful, wrong, or worth arguing about, I&rsquo;d like to hear it.</p>
     </div>
-  </section>
+
+    <aside class="side">
+      <p class="label prompt">cat contact.txt</p>
+      <ul class="links">
+        {SOCIALS.map((s) => (
+          <li>
+            <a href={s.href} target="_blank" rel="me noopener">
+              <span class="title">{s.label}</span>
+              <span class="label">{s.handle}</span>
+            </a>
+          </li>
+        ))}
+        <li>
+          <a href={`mailto:${SITE.email}`}>
+            <span class="title">Email</span>
+            <span class="label">{SITE.email}</span>
+          </a>
+        </li>
+      </ul>
+      <a href={SITE.portfolio} class="btn btn-accent cta" target="_blank" rel="noopener">
+        <span class="btn-roll"><span>See my work</span></span>
+        <span class="btn-arrow" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 11L11 5M6 5h5v5" /></svg>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 11L11 5M6 5h5v5" /></svg>
+        </span>
+      </a>
+    </aside>
+  </div>
 </Base>
 
 <style>
-  section {
-    padding-block: 3.5rem 2rem;
-    max-width: 46rem;
+  .grid {
+    display: grid;
+    gap: 3rem;
+    padding-top: clamp(2.5rem, 6vw, 4rem);
   }
-  h1 {
-    font-size: clamp(2.2rem, 5vw, 3rem);
-    margin: 0.6rem 0 1.75rem;
+  @media (min-width: 960px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr) 22rem;
+      gap: 5rem;
+    }
   }
-  .bio h2 {
-    font-size: 1.35rem;
-    margin-top: 2.5rem;
+  .prose {
+    font-size: clamp(1.15rem, 1.6vw, 1.35rem);
+  }
+  .links {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .links li {
+    border-bottom: 1px solid var(--line);
+  }
+  .links a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    min-height: 56px;
+    transition: padding 300ms var(--ease-primary), color 200ms;
+  }
+  .links a:hover {
+    padding-left: 0.5rem;
+    color: var(--accent-ink);
+  }
+  .links .title {
+    font-size: 1.1rem;
+  }
+  .cta {
+    margin-top: 2rem;
   }
 </style>

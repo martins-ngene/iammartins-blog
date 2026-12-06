@@ -1,84 +1,149 @@
 ---
 import FormattedDate from './FormattedDate.astro';
+import { shortHash } from '../consts';
 
 interface Props {
+  id: string;
   href: string;
   title: string;
   description: string;
   pubDate: Date;
   tags: string[];
-  index?: number;
+  readingTime?: string;
 }
-const { href, title, description, pubDate, tags, index } = Astro.props;
-const num = typeof index === 'number' ? String(index + 1).padStart(2, '0') : null;
+const { id, href, title, description, pubDate, tags, readingTime } = Astro.props;
 ---
 
-<article class="card">
-  <div class="meta">
-    {num && <span class="rail num">{num}</span>}
-    <span class="rail"><FormattedDate date={pubDate} mono /></span>
+<article class="row" data-reveal>
+  <span class="node" aria-hidden="true"></span>
+  <div class="meta label">
+    <span class="hash">{shortHash(id)}</span>
+    <FormattedDate date={pubDate} />
+    {readingTime && <span class="rt">{readingTime}</span>}
   </div>
   <div class="body">
-    <h3><a href={href}>{title}</a></h3>
+    <h3 class="title"><a href={href} class="stretch">{title}</a></h3>
     <p class="desc">{description}</p>
     {tags.length > 0 && (
-      <div class="tags">
-        {tags.map((t) => (
-          <a class="tag-chip" href={`/tags/${t}`}>{t}</a>
-        ))}
-      </div>
+      <ul class="tags" aria-label="Topics">
+        {tags.map((t) => <li><a class="chip" href={`/tags/${t}/`}>#{t}</a></li>)}
+      </ul>
     )}
   </div>
+  <span class="go" aria-hidden="true">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 11L11 5M6 5h5v5" /></svg>
+  </span>
 </article>
 
 <style>
-  .card {
+  .row {
+    position: relative;
     display: grid;
-    grid-template-columns: 9rem 1fr;
-    gap: 1.5rem;
-    padding: 1.75rem 0;
-    border-top: 1px solid var(--line);
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    padding: 1.75rem 0 1.75rem 2.25rem;
+    border-bottom: 1px solid var(--line);
+    transition: background-color 300ms;
+  }
+  @media (min-width: 800px) {
+    .row {
+      grid-template-columns: 11rem 1fr 2.5rem;
+      gap: 2rem;
+      padding-left: 2.5rem;
+    }
+  }
+  /* git-log rail */
+  .row::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--line-strong);
+  }
+  .node {
+    position: absolute;
+    left: 0;
+    top: 2.05rem;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: var(--bg);
+    transition: background-color 300ms, transform 300ms var(--ease-primary);
+  }
+  .row:hover .node {
+    background: var(--accent);
+    transform: scale(1.15);
   }
   .meta {
     display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    padding-top: 0.4rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.9rem;
+    padding-top: 0.25rem;
   }
-  .num {
-    color: var(--accent);
-    font-size: 0.8rem;
+  @media (min-width: 800px) {
+    .meta {
+      flex-direction: column;
+      gap: 0.25rem;
+    }
   }
-  h3 {
-    font-size: 1.4rem;
-    margin: 0 0 0.4rem;
+  .hash {
+    color: var(--accent-ink);
   }
-  h3 a {
-    color: var(--ink);
+  .title {
+    font-size: clamp(1.3rem, 2.2vw, 1.7rem);
   }
-  h3 a:hover {
-    color: var(--accent);
-    text-decoration: none;
+  .stretch::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .row:hover .title a {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.18em;
   }
   .desc {
+    margin-top: 0.6rem;
     color: var(--muted);
-    margin: 0 0 0.85rem;
-    max-width: 60ch;
+    max-width: 62ch;
   }
   .tags {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
   }
-  @media (max-width: 40rem) {
-    .card {
-      grid-template-columns: 1fr;
-      gap: 0.6rem;
+  .go {
+    display: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    place-items: center;
+    align-self: center;
+    transition: background-color 300ms, color 300ms, border-color 300ms, transform 400ms var(--ease-primary);
+  }
+  .go svg {
+    width: 14px;
+    height: 14px;
+  }
+  @media (min-width: 800px) {
+    .go {
+      display: grid;
     }
-    .meta {
-      flex-direction: row;
-      gap: 0.9rem;
-      padding-top: 0;
-    }
+  }
+  .row:hover .go {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    transform: rotate(45deg);
   }
 </style>

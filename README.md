@@ -15,8 +15,8 @@ Personal engineering blog for **Martins Ngene** — built with [Astro 5](https:/
 - **Content Collections** — type-safe schema validation via Zod in `src/content.config.ts`
 - **RSS + Sitemap** — build-time generation via `@astrojs/rss` and `@astrojs/sitemap`
 - **Design System** — Vanilla CSS with custom design tokens, dark theme, and curated typography:
-  - *Display*: Fraunces
-  - *Body*: Inter
+  - *Display*: JetBrains Mono
+  - *Body*: Archivo
   - *Code & Metadata*: JetBrains Mono
 
 ---

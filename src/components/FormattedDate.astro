@@ -1,21 +1,15 @@
 ---
 interface Props {
   date: Date;
-  mono?: boolean;
+  format?: 'short' | 'long';
 }
-const { date, mono = false } = Astro.props;
-
-const iso = date.toISOString();
-const human = date.toLocaleDateString('en-US', {
+const { date, format = 'short' } = Astro.props;
+const human = date.toLocaleDateString('en-GB', {
   year: 'numeric',
-  month: 'short',
+  month: format === 'long' ? 'long' : 'short',
   day: 'numeric',
+  timeZone: 'UTC',
 });
-// Monospace rail form, e.g. 2026.02.14
-const railForm = date
-  .toISOString()
-  .slice(0, 10)
-  .replace(/-/g, '.');
 ---
 
-<time datetime={iso}>{mono ? railForm : human}</time>
+<time datetime={date.toISOString()}>{human}</time>

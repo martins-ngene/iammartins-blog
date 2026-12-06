@@ -1,31 +1,30 @@
 ---
-import { getCollection, render } from 'astro:content';
-import type { CollectionEntry } from 'astro:content';
-import readingTime from 'reading-time';
+import { render } from 'astro:content';
 import BlogPost from '../../layouts/BlogPost.astro';
+import { getPosts, type Post } from '../../lib/posts';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog', ({ data }) => !data.draft);
-  return posts.map((post) => ({
-    params: { slug: post.id },
-    props: post,
-  }));
+  const posts = await getPosts();
+  return posts.map((post, i) => {
+    const related = posts
+      .filter((p) => p.id !== post.id)
+      .map((p) => ({ p, score: p.data.tags.filter((t) => post.data.tags.includes(t)).length }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score || b.p.data.pubDate.valueOf() - a.p.data.pubDate.valueOf())
+      .slice(0, 2)
+      .map((x) => x.p);
+    return {
+      params: { slug: post.id },
+      // posts are newest first: i-1 is newer, i+1 is older
+      props: { post, next: posts[i - 1], prev: posts[i + 1], related },
+    };
+  });
 }
 
-type Props = CollectionEntry<'blog'>;
-const post = Astro.props;
-const { Content } = await render(post);
-const stats = readingTime(post.body ?? '');
+const { post, prev, next, related } = Astro.props as { post: Post; prev?: Post; next?: Post; related: Post[] };
+const { Content, headings } = await render(post);
 ---
 
-<BlogPost
-  title={post.data.title}
-  description={post.data.description}
-  pubDate={post.data.pubDate}
-  updatedDate={post.data.updatedDate}
-  tags={post.data.tags}
-  heroImage={post.data.heroImage}
-  readingTime={stats.text}
->
+<BlogPost post={post} headings={headings} prev={prev} next={next} related={related}>
   <Content />
 </BlogPost>

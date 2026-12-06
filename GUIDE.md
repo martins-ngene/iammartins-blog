@@ -241,10 +241,10 @@ flowchart LR
 ### Typography & Structure
 
 The blog uses an intentional typographic hierarchy:
-- **Title (H1)**: Automatically rendered by [src/layouts/BlogPost.astro](file:///Users/martinium-dev/projects/iammartins-blog/src/layouts/BlogPost.astro) using the `title` in frontmatter in **Fraunces**. **Do not add an `# H1` at the start of your post.**
+- **Title (H1)**: Automatically rendered by [src/layouts/BlogPost.astro](file:///Users/martinium-dev/projects/iammartins-blog/src/layouts/BlogPost.astro) using the `title` in frontmatter in **JetBrains Mono** (bold, sentence case). **Do not add an `# H1` at the start of your post.**
 - **Headings (H2, H3)**: Use `##` for main sections and `###` for sub-points.
-- **Lede paragraph**: The `description` field from frontmatter is automatically displayed below the title in Fraunces italic style.
-- **Body copy**: Rendered in **Inter** with optimal line-height and reading measure ($68\text{ch}$).
+- **Lede paragraph**: The `description` field from frontmatter is automatically displayed below the title as a muted lede in Archivo.
+- **Body copy**: Rendered in **Archivo** with optimal line-height and reading measure ($68\text{ch}$).
 
 ### Code Blocks & Syntax Highlighting (Shiki)
 
