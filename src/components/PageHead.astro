@@ -21,8 +21,18 @@ const { command, title, lede, meta } = Astro.props;
 
 <style>
   .page-head {
+    position: relative;
     padding-bottom: clamp(2rem, 5vw, 3.5rem);
-    border-bottom: 1px solid var(--line);
+  }
+  /* rule aligned to the content column, not the padded box */
+  .page-head::after {
+    content: '';
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
   }
   .rail {
     display: flex;

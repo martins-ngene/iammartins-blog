@@ -1,24 +1,44 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
-import { getPosts, tagCounts } from '../../lib/posts';
+import FormattedDate from '../../components/FormattedDate.astro';
+import { getPosts, tagCounts, postUrl } from '../../lib/posts';
 
+const SHOW = 3;
 const posts = await getPosts();
-const tags = tagCounts(posts);
-const max = Math.max(1, ...tags.map(([, n]) => n));
+const topics = tagCounts(posts).map(([tag, n]) => {
+  const inTag = posts.filter((p) => p.data.tags.includes(tag)); // newest first
+  return { tag, n, latest: inTag[0].data.pubDate, items: inTag.slice(0, SHOW), more: Math.max(0, n - SHOW) };
+});
 ---
 
 <Base title="Topics" description="Browse the writing by topic.">
-  <PageHead command="ls ~/blog/topics" title="Topics" meta={`${tags.length} topics`} lede="Everything I write, grouped by subject." />
+  <PageHead command="tree ~/blog/topics" title="Topics" meta={`${topics.length} topics, ${posts.length} posts`} lede="Everything I write, grouped by subject." />
   <div class="wrap">
     <ul class="list">
-      {tags.map(([t, n]) => (
-        <li data-reveal>
-          <a href={`/tags/${t}/`} class="row">
-            <span class="name title">#{t}</span>
-            <span class="meter" aria-hidden="true"><span style={`--w:${(n / max) * 100}%`}></span></span>
-            <span class="label n">{n} {n === 1 ? 'post' : 'posts'}</span>
-          </a>
+      {topics.map(({ tag, n, latest, items, more }) => (
+        <li class="topic" data-reveal>
+          <div class="head">
+            <a href={`/tags/${tag}/`} class="name title">#{tag}</a>
+            <p class="label info">
+              <span>{n} {n === 1 ? 'post' : 'posts'}</span>
+              <span>Last written <FormattedDate date={latest} /></span>
+            </p>
+          </div>
+          <ul class="tree">
+            {items.map((p, i) => (
+              <li>
+                <span class="branch" aria-hidden="true">{i === items.length - 1 && !more ? '└──' : '├──'}</span>
+                <a href={postUrl(p)} class="post">{p.data.title}</a>
+              </li>
+            ))}
+            {more > 0 && (
+              <li>
+                <span class="branch" aria-hidden="true">└──</span>
+                <a href={`/tags/${tag}/`} class="post more">{more} more in #{tag}</a>
+              </li>
+            )}
+          </ul>
         </li>
       ))}
     </ul>
@@ -31,49 +51,61 @@ const max = Math.max(1, ...tags.map(([, n]) => n));
     margin: 0;
     padding: 0;
   }
-  .row {
+  .topic {
     display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
     gap: 1rem;
-    min-height: 72px;
+    padding-block: 1.75rem;
     border-bottom: 1px solid var(--line);
-    transition: padding 400ms var(--ease-primary);
   }
-  @media (min-width: 700px) {
-    .row {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 6rem;
+  @media (min-width: 800px) {
+    .topic {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      gap: 3rem;
+      align-items: start;
     }
-  }
-  .row:hover {
-    padding-left: 0.75rem;
   }
   .name {
-    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    font-size: clamp(1.6rem, 3.2vw, 2.4rem);
     transition: color 200ms;
   }
-  .row:hover .name {
+  .name:hover {
     color: var(--accent-ink);
   }
-  .meter {
-    display: none;
-    height: 8px;
-    border-radius: 4px;
-    background: var(--surface);
-    overflow: hidden;
+  .info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-top: 0.5rem;
   }
-  @media (min-width: 700px) {
-    .meter {
-      display: block;
-    }
+  .tree {
+    list-style: none;
+    margin: 0;
+    padding: 0.4rem 0 0;
   }
-  .meter span {
+  .tree li {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+  .branch {
+    font-family: var(--font-mono);
+    color: var(--faint);
+    white-space: pre;
+  }
+  .post {
     display: block;
-    height: 100%;
-    width: var(--w);
-    background: var(--accent);
+    padding-block: 0.4rem;
+    font-size: 1.05rem;
+    line-height: 1.4;
+    transition: color 200ms, transform 300ms var(--ease-primary);
   }
-  .n {
-    text-align: right;
+  .post:hover {
+    color: var(--accent-ink);
+    transform: translateX(4px);
+  }
+  .more {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--muted);
   }
 </style>

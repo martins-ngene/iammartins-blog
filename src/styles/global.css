@@ -648,3 +648,8 @@ a.chip:hover {
     transform: none;
   }
 }
+
+/* body takes programmatic focus after "Back to top"; no ring on the whole page */
+body:focus {
+  outline: none;
+}
