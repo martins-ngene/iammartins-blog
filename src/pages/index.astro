@@ -129,8 +129,13 @@ const jsonLd = {
 </Base>
 
 <style>
+  /* hero fills exactly one screen below the sticky header, so the featured card starts below the fold */
   .masthead {
     padding-top: 0.25rem;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - var(--header-h));
+    min-height: calc(100svh - var(--header-h));
   }
   .rail {
     display: flex;
@@ -155,7 +160,8 @@ const jsonLd = {
   .intro {
     display: grid;
     gap: 1.75rem;
-    margin-top: clamp(1.75rem, 4vw, 3rem);
+    margin-top: auto;
+    padding-top: clamp(1.75rem, 4vw, 3rem);
     padding-bottom: clamp(3rem, 7vw, 5rem);
     border-bottom: 1px solid var(--line);
   }
