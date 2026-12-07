@@ -73,9 +73,9 @@ const jsonLd = {
             <ul class="tags">
               {featured.data.tags.map((t) => <li><a class="chip" href={`/tags/${t}/`}>#{t}</a></li>)}
             </ul>
-            <span class="btn btn-accent read" aria-hidden="true">
+            <a href={postUrl(featured)} class="btn btn-accent read" tabindex="-1" aria-hidden="true">
               <span class="btn-roll"><span>Read post</span></span>
-            </span>
+            </a>
           </div>
         </div>
         <div class="f-term" aria-hidden="true">
@@ -195,6 +195,9 @@ const jsonLd = {
   }
   .featured:hover {
     border-color: var(--line-strong);
+  }
+  .featured {
+    cursor: pointer;
   }
   @media (min-width: 960px) {
     .featured {
